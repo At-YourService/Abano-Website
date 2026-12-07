@@ -215,15 +215,15 @@ async function walk(dir, ext, out = []) {
       menu.style.display = open ? "block" : "none";
     });
   }
-  // Apply buttons: the address is assembled on click so it never appears
-  // as plain text in the HTML or in this file (keeps scrapers/spam bots away).
-  var parts = ["jobs", "abano", "be"];
+  // Apply buttons: the address is stored scrambled (reversed) and only decoded in the
+  // browser, so it never appears as plain text in the HTML or in this file.
+  var scrambled = "eb.onaba@sboj";
+  var address = scrambled.split("").reverse().join("");
   var apply = document.querySelectorAll("a[data-mail=apply]");
   for (var i = 0; i < apply.length; i++) {
-    apply[i].addEventListener("click", function (e) {
-      e.preventDefault();
-      window.location.href = "mail" + "to:" + parts[0] + String.fromCharCode(64) + parts[1] + "." + parts[2];
-    });
+    apply[i].textContent = address;
+    apply[i].setAttribute("href", "mail" + "to:" + address);
+    apply[i].style.setProperty("text-transform", "none", "important");
   }
 })();
 `);
