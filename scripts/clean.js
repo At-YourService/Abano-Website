@@ -136,7 +136,7 @@ async function clean(file) {
     const cls = $f.attr("class") || "";
     if (/wpforms|wpcf7/.test(cls) || $f.attr("id")?.startsWith("wpforms")) {
       const wrap = $f.closest(".wpforms-container, .wpcf7").length ? $f.closest(".wpforms-container, .wpcf7") : $f;
-      wrap.replaceWith(`<p class="static-note">Please <a href="${LIVE}/contact/">contact us via abano.be</a>.</p>`);
+      wrap.replaceWith(`<p class="static-note">Please <a href="https://support.abano.be" target="_blank" rel="noopener">contact us via abano.be</a>.</p>`);
     } else {
       $f.remove();
     }

@@ -1,0 +1,58 @@
+name: Deploy Abano to OVH (FTP)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:  # allow manual trigger from the Actions tab
+
+env:
+  # abano/ on OVH is its own site served from the root of abano.be, so no URL prefix.
+  # The repo is built for GitHub Pages (/Abano-Website/...), so every root-relative
+  # path is rewritten to this prefix ("" = site root). Set e.g. /abano if it ever
+  # moves under a sub-path of another domain.
+  OVH_BASE_PATH: ""
+
+jobs:
+  deploy:
+    name: Upload to ftp.cluster100.hosting.ovh.net (abano/)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stage site and rewrite base path
+        run: |
+          mkdir _site
+          rsync -a \
+            --exclude '.git*' \
+            --exclude '.claude' \
+            --exclude 'CLAUDE.md' \
+            --exclude '.env*' \
+            --exclude 'node_modules' \
+            --exclude 'scripts' \
+            --exclude 'package.json' \
+            --exclude 'package-lock.json' \
+            --exclude '_site' \
+            ./ _site/
+          # /Abano-Website/x -> $OVH_BASE_PATH/x   and   "/Abano-Website" -> "$OVH_BASE_PATH"
+          find _site -type f \( -name '*.html' -o -name '*.css' -o -name '*.js' \) -print0 \
+            | xargs -0 sed -i \
+                -e "s#/Abano-Website/#${OVH_BASE_PATH}/#g" \
+                -e "s#/Abano-Website\([\"')]\)#${OVH_BASE_PATH:-/}\1#g"
+          echo "Leftover GitHub Pages paths (should be 0):"
+          grep -rl '/Abano-Website' _site | wc -l
+
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ftp.cluster100.hosting.ovh.net
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp           # OVH cluster100 does not support FTPS explicit
+          port: 21
+          server-dir: abano/
+          local-dir: ./_site/
+          log-level: verbose      # shows exact remote paths — check Actions log to verify landing dir
+          state-name: ../.ftp-deploy-sync-state-abano.json   # separate from other sites' state files, kept outside the upload dir
