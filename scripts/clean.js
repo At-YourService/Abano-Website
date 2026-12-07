@@ -215,6 +215,16 @@ async function walk(dir, ext, out = []) {
       menu.style.display = open ? "block" : "none";
     });
   }
+  // Apply buttons: the address is assembled on click so it never appears
+  // as plain text in the HTML or in this file (keeps scrapers/spam bots away).
+  var parts = ["jobs", "abano", "be"];
+  var apply = document.querySelectorAll("a[data-mail=apply]");
+  for (var i = 0; i < apply.length; i++) {
+    apply[i].addEventListener("click", function (e) {
+      e.preventDefault();
+      window.location.href = "mail" + "to:" + parts[0] + String.fromCharCode(64) + parts[1] + "." + parts[2];
+    });
+  }
 })();
 `);
   const pages = await walk(ROOT, ".html");
